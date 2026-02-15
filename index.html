@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+   <title>English Day Battle - Space Mission</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+           --space-bg: #050b1a;
+           --neon-blue: #00f3ff;
+           --neon-purple: #bc13fe;
+           --neon-green: #39ff14;
+           --neon-gold: #ffcf00;
+        }
+ 
+        body {
+            font-family: 'Quicksand', sans-serif;
+           background-color: var(--space-bg);
+            margin: 0;
+            overflow: hidden;
+           touch-action: manipulation;
+            height: 100dvh;
+            color: white;
+        }
+ 
+        .title-font { font-family: 'Orbitron', sans-serif; }
+ 
+       .stars-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+           background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+            overflow: hidden;
+        }
+ 
+        .star {
+            position: absolute;
+           background: white;
+           border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle var(--duration) infinite;
+       	}
+ 
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+ 
+        .glass-panel {
+           background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+           border-radius: 24px;
+           box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+           max-height: 85vh;
+           overflow-y: auto;
+            position: relative;
+            z-index: 10;
+        }
+ 
+        .hidden-screen { display: none !important; }
+ 
+        /* Optimal Button Size for IFP/Mobile */
+        .opt-btn {
+           background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+           border-radius: 12px;
+            color: white;
+           font-weight: bold;
+           font-size: clamp(0.7rem, 1.5vw, 1.3rem);
+            padding: 10px;
+           transition: all 0.1s ease-out;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+           align-items: center;
+           justify-content: center;
+           min-height: clamp(45px, 7vh, 75px);
+        }
+        
+        .opt-btn.correct { 
+           background-color: rgba(57, 255, 20, 0.4) !important; 
+           border-color: var(--neon-green) !important;
+           box-shadow: 0 0 15px var(--neon-green);
+        }
+        .opt-btn.wrong { 
+           background-color: rgba(255, 0, 0, 0.4) !important; 
+           border-color: #ff0000 !important;
+           box-shadow: 0 0 15px #ff0000;
+        }
+
+        .finished-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 18px;
+            z-index: 50;
+            color: var(--neon-blue);
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.6rem, 1.2vw, 1rem);
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+ 
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; height: 70px;
+            background: rgba(0, 0, 0, 0.95); z-index: 300;
+            border-top: 1px solid var(--neon-blue);
+            display: flex; align-items: center; justify-content: space-between; 
+            padding: 0 15px; padding-bottom: env(safe-area-inset-bottom);
+        }
+ 
+        .control-btn {
+            width: 38px; height: 38px; background: rgba(255,255,255,0.1); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; cursor: pointer; border: 1px solid rgba(255,255,255,0.2);
+            color: white; margin-left: 6px;
+        }
+ 
+        main { 
+            width: 100%; height: 100%; display: flex; 
+            align-items: center; justify-content: center; 
+            z-index: 10; position: relative; 
+            padding-bottom: 90px; overflow-y: auto;
+       }
+ 
+        .battle-grid {
+            display: grid; 
+            grid-template-columns: 1fr 1fr; /* Forced Side-by-Side */
+            gap: 10px; 
+            width: 100%; 
+            height: auto; 
+            padding: 5px; 
+            max-width: 1600px;
+        }
+        
+        @media (min-width: 1024px) { .battle-grid { gap: 30px; padding: 20px; } }
+ 
+        .battle-panel {
+           background: rgba(0, 0, 0, 0.4); border-radius: 20px; padding: clamp(10px, 2vw, 25px);
+           display: flex; flex-direction: column; border: 2px solid rgba(0, 243, 255, 0.3);
+           position: relative;
+        }
+ 
+        .input-code {
+           background: rgba(255,255,255,0.1); border: 2px solid var(--neon-purple);
+           border-radius: 12px; padding: 12px; padding-right: 45px;
+           color: white; text-align: center; font-family: 'Orbitron', sans-serif;
+           letter-spacing: 4px; font-size: 1.5rem; width: 100%;
+        }
+ 
+        .eye-btn {
+            position: absolute; right: 12px; top: 50%;
+            transform: translateY(-50%); color: var(--neon-purple);
+            background: transparent; border: none; cursor: pointer;
+            font-size: 1.2rem;
+        }
+ 
+        .back-nav {
+            position: absolute; top: 15px; left: 15px;
+            color: #ccc; font-size: 1.2rem; cursor: pointer; z-index: 20;
+        }
+ 
+        .selection-btn {
+           background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+           padding: clamp(15px, 3vh, 25px); border-radius: 20px; text-align: center; transition: 0.3s;
+        }
+ 
+       .selection-btn:active { background: rgba(0, 243, 255, 0.15); border-color: var(--neon-blue); }
+
+       @keyframes pulse {
+           0%, 100% { opacity: 0.6; }
+           50% { opacity: 1; }
+       }
+       .waiting-text { animation: pulse 1.5s infinite; }
+
+       .winner-card {
+           border-color: var(--neon-gold) !important;
+           box-shadow: 0 0 25px var(--neon-gold), inset 0 0 15px rgba(255, 207, 0, 0.2);
+           background: rgba(255, 207, 0, 0.1) !important;
+       }
+
+       /* Large Question Text for IFP */
+       .q-text-display {
+           font-size: clamp(1.4rem, 4vw, 3rem);
+           line-height: 1.2;
+       }
+       
+       .battle-q-text {
+           font-size: clamp(0.9rem, 2.8vw, 2.2rem);
+       }
+
+       .score-badge {
+            font-size: clamp(0.6rem, 1.2vw, 1rem);
+       }
+    </style>
+</head>
+<body class="flex flex-col items-center">
+ 
+    <div class="stars-container" id="stars-bg"></div>
+ 
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <div class="flex items-center">
+            <a href="https://wa.me/6281387642599" target="_blank" class="control-btn text-green-500" title="Hubungi WhatsApp"><i class="fab fa-whatsapp"></i></a>
+            <div class="flex flex-col justify-center ml-2">
+               <div class="title-font text-[10px] tracking-widest text-cyan-400 uppercase font-bold">SPACE MISSION</div>
+               <div class="text-[8px] text-gray-500 uppercase">TOFIK AFANDI</div>
+           </div>
+        </div>
+        <div class="flex items-center">
+            <button id="btn-fullscreen" class="control-btn"><i class="fas fa-expand"></i></button>
+            <button id="toggle-bg-music" class="control-btn"><i id="music-icon" class="fas fa-volume-mute"></i></button>
+            <button id="toggle-sfx" class="control-btn"><i id="sfx-icon" class="fas fa-bullhorn"></i></button>
+            <button id="btn-home" class="control-btn bg-red-900/40"><i class="fas fa-house"></i></button>
+        </div>
+    </div>
+ 
+    <main class="p-2 w-full h-full">
+        <!-- Access Screen -->
+        <div id="screen-gate" class="glass-panel w-full max-w-sm p-8 text-center mx-auto">
+            <h1 class="title-font text-2xl mb-6 text-purple-400 uppercase">Access Code</h1>
+            <div class="relative w-full mb-4">
+               <input type="password" id="access-code-input" class="input-code" placeholder="****" maxlength="4">
+               <button type="button" onclick="togglePasswordVisibility()" class="eye-btn"><i id="eye-icon" class="fas fa-eye-slash"></i></button>
+         	</div>
+            <div id="wrong-code-msg" class="hidden mt-4">
+                <div class="text-red-500 text-[12px] font-bold leading-relaxed">
+                    WRONG CODE!<br>
+                    Please contact Mr. Tofik for the access key.
+                </div>
+                <div class="flex justify-center gap-6 mt-4">
+                    <a href="https://wa.me/6281387642599" target="_blank" class="text-3xl text-green-500 hover:scale-125 transition-transform">
+                        <i class="fab fa-whatsapp"></i>
+                    </a>
+                    <a href="https://www.tiktok.com/@tofik.afandi" target="_blank" class="text-3xl text-white hover:scale-125 transition-transform">
+                        <i class="fab fa-tiktok"></i>
+                    </a>
+                </div>
+            </div>
+            <button onclick="checkAccessCode()" class="w-full mt-6 p-4 bg-purple-600 text-white rounded-xl font-bold uppercase text-sm tracking-widest hover:bg-purple-500">Enter</button>
+        </div>
+ 
+        <!-- Level Screen -->
+        <div id="screen-level" class="glass-panel w-full max-w-md p-8 text-center mx-auto hidden-screen">
+            <h1 class="title-font text-2xl mb-4 text-cyan-400">SELECT LEVEL</h1>
+            <div class="grid grid-cols-1 gap-4 mt-6">
+               <button onclick="selectLevel(1)" class="selection-btn hover:bg-cyan-500/10"><div class="font-bold text-cyan-400 text-lg">EASY</div></button>
+               <button onclick="selectLevel(2)" class="selection-btn hover:bg-purple-500/10"><div class="font-bold text-purple-400 text-lg">MEDIUM</div></button>
+               <button onclick="selectLevel(3)" class="selection-btn hover:bg-yellow-500/10"><div class="font-bold text-yellow-400 text-lg">HARD</div></button>
+            </div>
+       	</div>
+ 
+        <!-- Mode Screen -->
+        <div id="screen-mode" class="glass-panel w-full max-w-md p-8 text-center mx-auto hidden-screen">
+            <button onclick="switchS('level')" class="back-nav"><i class="fas fa-arrow-left"></i></button>
+            <h1 class="title-font text-2xl mb-8 text-purple-400">SELECT MODE</h1>
+            <div class="grid grid-cols-1 gap-5">
+               <button onclick="selectMode(1)" class="selection-btn flex justify-between px-8 items-center"><span class="font-bold text-lg">SOLO</span><i class="fas fa-user text-2xl text-cyan-400"></i></button>
+               <button onclick="selectMode(2)" class="selection-btn flex justify-between px-8 items-center"><span class="font-bold text-lg">DUEL</span><i class="fas fa-users text-2xl text-purple-400"></i></button>
+           </div>
+        </div>
+ 
+        <!-- Solo Game Screen -->
+        <div id="screen-game-single" class="glass-panel w-full max-w-2xl p-6 text-center hidden-screen mx-auto">
+            <div class="flex justify-between items-center font-bold mb-6 text-sm">
+               <div class="text-cyan-400 uppercase tracking-widest">QUESTION <span id="q-num-s-0">1</span>/10</div>
+               <span class="text-yellow-400 uppercase tracking-widest">SCORE: <span id="score-s-0">0</span></span>
+           </div>
+            <div class="bg-black/40 rounded-3xl p-8 mb-8 border border-cyan-500/30 min-h-[180px] flex flex-col justify-center shadow-inner">
+                <p id="q-hint-s-0" class="text-[10px] text-gray-500 uppercase mb-3 tracking-widest">Analyze</p>
+                <h2 id="q-text-s-0" class="title-font text-white q-text-display uppercase">...</h2>
+           </div>
+            <div id="opts-s-0" class="grid grid-cols-2 gap-5"></div>
+        </div>
+ 
+        <!-- Battle Game Screen (Side-by-Side Force) -->
+        <div id="screen-game-battle" class="w-full h-full hidden-screen flex items-center justify-center">
+            <div id="battle-container" class="battle-grid"></div>
+        </div>
+ 
+        <!-- Result Screen -->
+        <div id="screen-result" class="glass-panel w-full max-w-lg p-8 text-center hidden-screen mx-auto">
+            <h1 id="res-title" class="title-font text-2xl text-cyan-400 mb-4 uppercase tracking-widest">MISSION RESULT</h1>
+            <div id="res-body" class="mb-8"></div>
+            <button onclick="resetToMenu()" class="w-full bg-cyan-500 text-black p-5 rounded-2xl font-bold uppercase tracking-widest text-lg shadow-lg hover:bg-cyan-400 transition-colors">Play Again</button>
+        </div>
+    </main>
+ 
+    <audio id="audio-menu" loop preload="auto"><source src="https://cdn.pixabay.com/audio/2022/01/18/audio_d0a13f69d2.mp3" type="audio/mpeg"></audio>
+    <audio id="audio-game" loop preload="auto"><source src="https://cdn.pixabay.com/audio/2022/10/25/audio_516886e969.mp3" type="audio/mpeg"></audio>
+ 
+    <script>
+        const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const daysIndo = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+ 
+        let gameMode = 1, scores = [0, 0], qIndices = [0, 0], selectedLevel = 1;
+        let questions = [[], []], isMusicOn = false, isSfxOn = true, audioCtx, audioInit = false;
+        let processing = [false, false], isGameActive = false;
+        
+        let startBattleTime = 0;
+        let finishTimes = [0, 0];
+ 
+        const mMenu = document.getElementById('audio-menu'), mGame = document.getElementById('audio-game');
+ 
+        window.onload = () => {
+            if(sessionStorage.getItem('gameAccess') === 'granted') switchS('level');
+            initStars();
+        };
+
+        function initStars() {
+            const bg = document.getElementById('stars-bg');
+            for(let i=0; i<80; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = (Math.random()*2+1)+'px'; star.style.height = star.style.width;
+                star.style.top = Math.random()*100+'%'; star.style.left = Math.random()*100+'%';
+                star.style.setProperty('--duration', (Math.random()*3+2)+'s');
+                bg.appendChild(star);
+            }
+        }
+ 
+        function togglePasswordVisibility() {
+            const input = document.getElementById('access-code-input'), icon = document.getElementById('eye-icon');
+            input.type = input.type === 'password' ? 'text' : 'password';
+            icon.className = input.type === 'password' ? 'fas fa-eye-slash' : 'fas fa-eye';
+        }
+ 
+        function checkAccessCode() {
+            const val = document.getElementById('access-code-input').value.toLowerCase();
+            const msg = document.getElementById('wrong-code-msg');
+            if(val === 'kl90') {
+               sessionStorage.setItem('gameAccess', 'granted');
+               initAudio(); switchS('level');
+               msg.classList.add('hidden');
+            } else {
+               msg.classList.remove('hidden');
+               chime(100, 0.4, 'sawtooth');
+            }
+        }
+ 
+        function initAudio() {
+            if (!audioInit) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioInit = true; }
+            if(!isMusicOn) { isMusicOn = true; updateMusicUI(); }
+            playM('menu');
+        }
+ 
+        function updateMusicUI() { document.getElementById('music-icon').className = isMusicOn ? "fas fa-volume-up" : "fas fa-volume-mute"; }
+        function updateSfxUI() { document.getElementById('sfx-icon').className = isSfxOn ? "fas fa-bullhorn" : "fas fa-microphone-slash"; }
+ 
+        function playM(type) {
+           if(!isMusicOn) return;
+           mMenu.pause(); mGame.pause();
+           let m = (type === 'menu') ? mMenu : mGame;
+           m.currentTime = 0; m.volume = 0.15;
+           m.play().catch(() => {});
+        }
+ 
+        function chime(f = 880, dur = 0.2, type = 'sine') {
+           if(!audioInit || !isSfxOn) return;
+           const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+           o.type = type; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+           g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+           g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+           o.connect(g); g.connect(audioCtx.destination);
+           o.start(); o.stop(audioCtx.currentTime + dur);
+        }
+ 
+        function selectLevel(lvl) { selectedLevel = lvl; switchS('mode'); }
+        function selectMode(m) { gameMode = m; startGame(); }
+ 
+        function startGame() {
+            scores = [0, 0]; qIndices = [0, 0]; 
+            finishTimes = [0, 0];
+            startBattleTime = Date.now();
+            isGameActive = true;
+            const pool = generateLevelQs(selectedLevel);
+            questions[0] = JSON.parse(JSON.stringify(pool));
+            questions[1] = JSON.parse(JSON.stringify(pool));
+            playM('game');
+            if (gameMode === 1) { switchS('game-single'); renderQ(0); } 
+            else { setupBattleUI(); switchS('game-battle'); renderQ(0); renderQ(1); }
+        }
+ 
+        function generateLevelQs(lvl) {
+            let qs = [];
+            let indices = [0,1,2,3,4,5,6,0,1,2];
+            indices = shuffle(indices);
+            
+            for(let i=0; i<10; i++) {
+                let idx = indices[i];
+                if(lvl === 1) {
+                    qs.push({ hint: "Translate to English", q: daysIndo[idx], a: days[idx], 
+                             options: shuffle([...days].filter(d => d !== days[idx])).slice(0,3).concat(days[idx]) });
+                } else if(lvl === 2) {
+                   let isBefore = i % 2 === 0;
+                   let targetIdx = isBefore ? (idx === 0 ? 6 : idx - 1) : (idx === 6 ? 0 : idx + 1);
+                   qs.push({ hint: "Logic Challenge", q: isBefore ? `BEFORE ${days[idx].toUpperCase()}?` : `AFTER ${days[idx].toUpperCase()}?`, 
+                             a: days[targetIdx], options: shuffle([...days].filter(d => d !== days[targetIdx])).slice(0,3).concat(days[targetIdx]) });
+                } else {
+                   let targetIdx = (idx + 2) % 7;
+                   qs.push({ hint: "Advance Logic", q: `2 DAYS AFTER ${days[idx].toUpperCase()}?`, a: days[targetIdx], 
+                             options: shuffle([...days].filter(d => d !== days[targetIdx])).slice(0,3).concat(days[targetIdx]) });
+                }
+            }
+            return qs;
+        }
+ 
+        function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+ 
+        function setupBattleUI() {
+            const cont = document.getElementById('battle-container');
+            cont.innerHTML = '';
+            for(let i=0; i<2; i++) {
+                const color = i === 0 ? 'cyan' : 'purple';
+                cont.innerHTML += `
+                    <div id="battle-panel-${i}" class="battle-panel border-${color}-500/40">
+                        <div id="overlay-${i}" class="hidden"></div>
+                        <div class="flex justify-between items-center mb-2 font-bold uppercase tracking-tighter score-badge">
+                            <div class="text-${color}-400">P${i+1} | Q <span id="q-num-b-${i}">1</span>/10</div>
+                            <span class="text-white">S: <span id="score-b-${i}">0</span></span>
+                        </div>
+                        <div class="flex-grow flex flex-col items-center justify-center p-3 text-center min-h-[100px] bg-black/30 rounded-xl mb-3 shadow-inner border border-white/5">
+                            <span id="q-hint-b-${i}" class="text-[7px] text-gray-500 uppercase tracking-widest mb-1">Analyze</span>
+                            <h2 id="q-text-b-${i}" class="title-font battle-q-text text-white uppercase leading-tight">...</h2>
+                        </div>
+                        <div id="opts-b-${i}" class="grid grid-cols-2 gap-2"></div>
+                    </div>`;
+            }
+        }
+ 
+        function renderQ(p) {
+            if(!isGameActive || qIndices[p] >= 10) return;
+            const prefix = (gameMode === 1) ? 's' : 'b';
+            const q = questions[p][qIndices[p]];
+            
+            document.getElementById(`q-text-${prefix}-${p}`).innerText = q.q;
+            document.getElementById(`q-hint-${prefix}-${p}`).innerText = q.hint;
+            document.getElementById(`score-${prefix}-${p}`).innerText = scores[p];
+            document.getElementById(`q-num-${prefix}-${p}`).innerText = qIndices[p] + 1;
+            
+            const optCont = document.getElementById(`opts-${prefix}-${p}`);
+            optCont.innerHTML = '';
+            shuffle(q.options).forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "opt-btn"; btn.innerText = opt;
+                btn.onclick = () => {
+                   if(processing[p] || !isGameActive) return;
+                   processing[p] = true;
+                   if(opt === q.a) { btn.classList.add('correct'); scores[p] += 10; chime(1200, 0.2); } 
+                   else { btn.classList.add('wrong'); chime(100, 0.4, 'sawtooth'); }
+                   
+                   setTimeout(() => { 
+                       qIndices[p]++; processing[p] = false; 
+                       if (qIndices[p] >= 10) handlePlayerFinish(p);
+                       else renderQ(p); 
+                   }, 300);
+                };
+                optCont.appendChild(btn);
+            });
+        }
+
+        function handlePlayerFinish(p) {
+            finishTimes[p] = Date.now() - startBattleTime;
+            if(gameMode === 2) {
+                const overlay = document.getElementById(`overlay-${p}`);
+                overlay.className = "finished-overlay";
+                overlay.innerHTML = `<div class="p-2"><i class="fas fa-check-circle text-2xl mb-2"></i><br>FINISHED<br><span class="waiting-text text-[8px] mt-2 block">WAITING...</span></div>`;
+                
+                if(qIndices[0] >= 10 && qIndices[1] >= 10) {
+                    setTimeout(showFinalResult, 1000);
+                }
+            } else {
+                showFinalResult();
+            }
+        }
+ 
+        function showFinalResult() {
+            isGameActive = false; playM('menu');
+            const body = document.getElementById('res-body'), title = document.getElementById('res-title');
+            
+            if(gameMode === 1) {
+                title.innerText = "MISSION DONE";
+                body.innerHTML = `<div class="text-6xl title-font mt-6 text-cyan-300 drop-shadow-lg">${scores[0]}</div><p class="text-[12px] text-cyan-400 mt-3 tracking-[0.3em] font-bold">TOTAL SCORE</p>`;
+            } else {
+                let winner = 0;
+                if (scores[0] > scores[1]) winner = 1;
+                else if (scores[1] > scores[0]) winner = 2;
+                else {
+                    if (finishTimes[0] < finishTimes[1]) winner = 1;
+                    else if (finishTimes[1] < finishTimes[0]) winner = 2;
+                    else winner = 0;
+                }
+
+                title.innerText = winner === 0 ? "DRAW BATTLE!" : `PILOT ${winner} WIN!`;
+                
+                body.innerHTML = `
+                    <div class="flex flex-col gap-5 mt-6">
+                        <div class="p-6 bg-cyan-900/20 rounded-2xl border-2 border-cyan-500/40 flex justify-between items-center transition-all ${winner === 1 ? 'winner-card' : ''}">
+                            <div class="text-left">
+                                <span class="text-sm title-font text-cyan-400">PILOT 1</span>
+                                <div class="text-[10px] text-gray-400 font-bold uppercase mt-1">TIME: ${(finishTimes[0]/1000).toFixed(1)}s</div>
+                            </div>
+                            <span class="text-3xl font-bold text-white">${scores[0]}</span>
+                        </div>
+                        <div class="p-6 bg-purple-900/20 rounded-2xl border-2 border-purple-500/40 flex justify-between items-center transition-all ${winner === 2 ? 'winner-card' : ''}">
+                            <div class="text-left">
+                                <span class="text-sm title-font text-purple-400">PILOT 2</span>
+                                <div class="text-[10px] text-gray-400 font-bold uppercase mt-1">TIME: ${(finishTimes[1]/1000).toFixed(1)}s</div>
+                            </div>
+                            <span class="text-3xl font-bold text-white">${scores[1]}</span>
+                        </div>
+                    </div>`;
+            }
+            switchS('result');
+        }
+ 
+        function resetToMenu() { switchS('level'); playM('menu'); }
+        function switchS(id) {
+            document.querySelectorAll('main > div').forEach(s => s.classList.add('hidden-screen'));
+            document.getElementById('screen-' + id).classList.remove('hidden-screen');
+        }
+ 
+        document.getElementById('toggle-bg-music').onclick = () => { isMusicOn = !isMusicOn; updateMusicUI(); if(isMusicOn) playM('menu'); else { mMenu.pause(); mGame.pause(); } };
+        document.getElementById('toggle-sfx').onclick = () => { isSfxOn = !isSfxOn; updateSfxUI(); };
+        document.getElementById('btn-home').onclick = () => { isGameActive = false; resetToMenu(); };
+
+        document.getElementById('btn-fullscreen').onclick = () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {});
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        };
+    </script>
+</body>
+</html>
